@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>진행자 대시보드 - 크리스마스 루돌프 구슬 미로</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b1f16;
+      color: #fff8e7;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, #1b4332, #081c15);
+      border: 2px solid #d4af37;
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      color: #ffd166;
+    }
+
+    header p {
+      font-size: 0.88rem;
+      color: #b7e4c7;
+      margin-top: 4px;
+    }
+
+    .live-status-box {
+      background: rgba(120, 0, 0, 0.65);
+      border: 1.5px solid #ffd166;
+      border-radius: 12px;
+      padding: 10px 18px;
+      text-align: right;
+    }
+
+    .live-status-label {
+      font-size: 0.78rem;
+      color: #ffccd5;
+    }
+
+    .live-status-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffd166;
+    }
+
+    /* 원격 제어 컨트롤 패널 */
+    .control-panel {
+      background: #102a1d;
+      border: 1.5px solid rgba(212, 175, 55, 0.6);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffd166;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    button {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #ffd166;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: scale(0.97); }
+
+    .btn-stage {
+      background: linear-gradient(135deg, #2d6a4f, #1b4332);
+    }
+
+    .btn-stage.active-stage {
+      background: linear-gradient(135deg, #d62828, #9b2226);
+      box-shadow: 0 0 14px rgba(214, 40, 40, 0.75);
+    }
+
+    .btn-hidden {
+      background: linear-gradient(135deg, #6a040f, #370617);
+      border-color: #ff758f;
+    }
+
+    .btn-wait {
+      background: linear-gradient(135deg, #b5838d, #6d6875);
+    }
+
+    .btn-reset {
+      background: #2b2d42;
+      border-color: #8d99ae;
+      font-size: 0.82rem;
+      padding: 8px 12px;
+    }
+
+    /* 요약 카드 */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: #102a1d;
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    .stat-title {
+      font-size: 0.82rem;
+      color: #95d5b2;
+    }
+
+    .stat-num {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+
+    /* 실시간 참가자 테이블 */
+    .board-card {
+      background: #102a1d;
+      border: 1.5px solid rgba(212, 175, 55, 0.5);
+      border-radius: 16px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: #ffd166;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .rank-badge {
+      display: inline-block;
+      min-width: 28px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      background: #1b4332;
+      color: #ffd166;
+    }
+
+    .rank-1 { background: #ffd166; color: #081c15; }
+    .rank-2 { background: #e9ecef; color: #081c15; }
+    .rank-3 { background: #cd7f32; color: #ffffff; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .st-playing { background: #d62828; color: #fff; }
+    .st-cleared { background: #2b9348; color: #fff; }
+    .st-waiting { background: #495057; color: #e9ecef; }
+    .st-hidden  { background: #7209b7; color: #fff; }
+
+    .stage-chip {
+      display: inline-block;
+      padding: 2px 7px;
+      margin: 1px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      background: rgba(255, 255, 255, 0.08);
+      color: #b7e4c7;
+    }
+
+    .stage-chip.done {
+      background: rgba(43, 147, 72, 0.35);
+      border: 1px solid #55a630;
+      color: #ffffff;
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 36px;
+      color: #95d5b2;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎄 구매 아카데미 아이스 브레이킹 - 진행자 통제 대시보드</h1>
+        <p>버튼을 클릭하면 모든 참가자 화면의 미로가 즉시 열리고 실시간 기록이 집계됩니다.</p>
+      </div>
+      <div class="live-status-box">
+        <div class="live-status-label">현재 송출 상태</div>
+        <div class="live-status-value" id="currentControlText">대기 중 (미로 가림)</div>
+      </div>
+    </header>
+
+    <!-- 원격 스테이지 제어 패널 -->
+    <section class="control-panel">
+      <div class="panel-title">
+        <span>🎮 스테이지 원격 제어 (클릭 시 전체 참가자 동시 시작)</span>
+        <button class="btn-reset" id="resetAllBtn">🗑 전체 참가자/기록 초기화</button>
+      </div>
+      <div class="btn-grid">
+        <button class="btn-wait" data-action="wait">⏸ 전체 대기 (미로 가림)</button>
+        <button class="btn-stage" data-stage="1">▶ LEVEL 1 시작</button>
+        <button class="btn-stage" data-stage="2">▶ LEVEL 2 시작</button>
+        <button class="btn-stage" data-stage="3">▶ LEVEL 3 시작</button>
+        <button class="btn-stage" data-stage="4">▶ LEVEL 4 시작</button>
+        <button class="btn-stage" data-stage="5">▶ LEVEL 5 시작</button>
+        <button class="btn-stage btn-hidden" data-stage="6">🎅 HIDDEN 시작</button>
+      </div>
+    </section>
+
+    <!-- 실시간 통계 요약 -->
+    <section class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-title">총 접속 참가자</div>
+        <div class="stat-num" id="statTotal">0명</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">현재 미로 도전 중</div>
+        <div class="stat-num" id="statPlaying" style="color:#ff758f;">0명</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">현재 스테이지 클리어</div>
+        <div class="stat-num" id="statCleared" style="color:#80ed99;">0명</div>
+      </div>
+    </section>
+
+    <!-- 실시간 리더보드 및 현황 테이블 -->
+    <section class="board-card">
+      <table>
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>참가자 닉네임</th>
+            <th>현재 상태</th>
+            <th>진행 스테이지</th>
+            <th>최근 스테이지 기록</th>
+            <th>누적 클리어 시간</th>
+            <th>단계별 기록 (1~5단계)</th>
+          </tr>
+        </thead>
+        <tbody id="playerTableBody">
+          <tr>
+            <td colspan="7" class="empty-msg">아직 입장한 참가자가 없습니다. 참가자 화면(index.html)에서 입장해 주세요!</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    /* =========================================================================
+       👇 [필수] Firebase 콘솔에서 복사한 본인의 설정값을 아래에 붙여넣으세요!
+       ========================================================================= */
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const currentControlText = document.getElementById("currentControlText");
+    const statTotal = document.getElementById("statTotal");
+    const statPlaying = document.getElementById("statPlaying");
+    const statCleared = document.getElementById("statCleared");
+    const playerTableBody = document.getElementById("playerTableBody");
+    const stageButtons = document.querySelectorAll("button[data-stage]");
+    const waitButton = document.querySelector("button[data-action='wait']");
+    const resetAllBtn = document.getElementById("resetAllBtn");
+
+    // 스테이지 시작 버튼 이벤트
+    stageButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const stageNum = Number(btn.getAttribute("data-stage"));
+        db.ref("game/control").set({
+          status: "PLAYING",
+          stage: stageNum,
+          roundId: Date.now()
+        });
+      });
+    });
+
+    // 전체 대기(미로 가림) 버튼 이벤트
+    waitButton.addEventListener("click", () => {
+      db.ref("game/control").set({
+        status: "WAITING",
+        stage: 0,
+        roundId: Date.now()
+      });
+    });
+
+    // 전체 초기화 버튼 이벤트
+    resetAllBtn.addEventListener("click", () => {
+      if (confirm("모든 참가자 목록과 기록을 초기화하고 대기 상태로 전환할까요?")) {
+        db.ref("game").set({
+          control: {
+            status: "WAITING",
+            stage: 0,
+            roundId: Date.now()
+          },
+          players: null
+        });
+      }
+    });
+
+    // 현재 송출 상태 실시간 감지
+    db.ref("game/control").on("value", (snapshot) => {
+      const ctrl = snapshot.val() || { status: "WAITING", stage: 0 };
+      stageButtons.forEach((b) => b.classList.remove("active-stage"));
+
+      if (ctrl.status === "PLAYING") {
+        const label = ctrl.stage === 6 ? "HIDDEN LEVEL 진행 중 🎅" : `LEVEL ${ctrl.stage} 진행 중 🔥`;
+        currentControlText.textContent = label;
+        const activeBtn = document.querySelector(`button[data-stage="${ctrl.stage}"]`);
+        if (activeBtn) activeBtn.classList.add("active-stage");
+      } else {
+        currentControlText.textContent = "대기 중 (미로 가림)";
+      }
+    });
+
+    // 참가자 실시간 현황 수신 및 리더보드 렌더링
+    db.ref("game/players").on("value", (snapshot) => {
+      const playersObj = snapshot.val();
+      if (!playersObj) {
+        statTotal.textContent = "0명";
+        statPlaying.textContent = "0명";
+        statCleared.textContent = "0명";
+        playerTableBody.innerHTML = `<tr><td colspan="7" class="empty-msg">아직 입장한 참가자가 없습니다.</td></tr>`;
+        return;
+      }
+
+      const list = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+
+      const totalCount = list.length;
+      const playingCount = list.filter((p) => p.status === "PLAYING" || p.status === "HIDDEN").length;
+      const clearedCount = list.filter((p) => p.status === "CLEARED").length;
+
+      statTotal.textContent = `${totalCount}명`;
+      statPlaying.textContent = `${playingCount}명`;
+      statCleared.textContent = `${clearedCount}명`;
+
+      list.sort((a, b) => {
+        const ca = a.clearedCount || 0;
+        const cb = b.clearedCount || 0;
+        if (cb !== ca) return cb - ca;
+
+        const ta = a.totalTime > 0 ? a.totalTime : 999999;
+        const tb = b.totalTime > 0 ? b.totalTime : 999999;
+        if (ta !== tb) return ta - tb;
+
+        return (a.nickname || "").localeCompare(b.nickname || "");
+      });
+
+      playerTableBody.innerHTML = list
+        .map((p, idx) => {
+          const rank = idx + 1;
+          const rankClass = rank <= 3 && (p.clearedCount || 0) > 0 ? `rank-${rank}` : "";
+
+          let statusHtml = `<span class="status-pill st-waiting">대기 중 ⏳</span>`;
+          if (p.status === "PLAYING") statusHtml = `<span class="status-pill st-playing">도전 중 🔥</span>`;
+          if (p.status === "CLEARED") statusHtml = `<span class="status-pill st-cleared">클리어 🎉</span>`;
+          if (p.status === "HIDDEN") {
+            const bounces = p.hiddenBounces || 0;
+            statusHtml = `<span class="status-pill st-hidden">히든 (튕김 ${bounces}회) 🎅</span>`;
+          }
+
+          const stageLabel =
+            p.currentStage === 6
+              ? "HIDDEN"
+              : p.currentStage > 0
+              ? `LEVEL ${p.currentStage}`
+              : "-";
+
+          const recentTime =
+            p.status === "CLEARED" && typeof p.currentStageTime === "number"
+              ? `<strong>${p.currentStageTime.toFixed(2)}초</strong>`
+              : "-";
+
+          const totalTimeText =
+            typeof p.totalTime === "number" && p.totalTime > 0
+              ? `<strong>${p.totalTime.toFixed(2)}초</strong>`
+              : "-";
+
+          const st = p.stageTimes || {};
+          let chipsHtml = "";
+          for (let s = 1; s <= 5; s++) {
+            const val = st["stage" + s];
+            if (typeof val === "number") {
+              chipsHtml += `<span class="stage-chip done">L${s}: ${val.toFixed(1)}s</span>`;
+            } else {
+              chipsHtml += `<span class="stage-chip">L${s}: -</span>`;
+            }
+          }
+
+          return `
+            <tr>
+              <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+              <td style="font-weight:700; color:#fff;">${escapeHtml(p.nickname || "익명")}</td>
+              <td>${statusHtml}</td>
+              <td>${stageLabel}</td>
+              <td>${recentTime}</td>
+              <td style="color:#ffd166;">${totalTimeText}</td>
+              <td>${chipsHtml}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>

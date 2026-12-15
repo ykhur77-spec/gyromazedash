@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>구매 아카데미 아이스 브레이킹 - 크리스마스 루돌프 구슬 미로</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b4332 0%, #081c15 65%, #050f0b 100%);
+      color: #fff8e7;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overflow: hidden;
+      position: relative;
+      padding: 12px;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .game-container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(13, 40, 24, 0.88);
+      border: 2px solid #d4af37;
+      border-radius: 20px;
+      padding: 16px 14px 18px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(212, 175, 55, 0.2);
+      backdrop-filter: blur(6px);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      line-height: 1.38;
+      color: #ffd166;
+      text-shadow: 0 2px 6px rgba(193, 18, 31, 0.85);
+      letter-spacing: -0.4px;
+    }
+
+    h1 .sub-title {
+      display: block;
+      font-size: 1.24rem;
+      color: #ffffff;
+    }
+
+    .player-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      font-size: 0.8rem;
+      color: #b7e4c7;
+      margin-top: 6px;
+      padding: 0 4px;
+    }
+
+    .conn-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #40c057;
+      margin-right: 4px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      background: rgba(120, 0, 0, 0.55);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .badge-level {
+      color: #ffd166;
+    }
+
+    .badge-timer {
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    #status {
+      font-size: 0.84rem;
+      color: #ffccd5;
+      margin: 8px 0 10px;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas#gameCanvas {
+      background: #0b2518;
+      border: 4px solid #c1121f;
+      outline: 2px solid #ffd166;
+      border-radius: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+      display: block;
+    }
+
+    /* 미로를 가리는 중앙 대기 / 입장 / 클리어 오버레이 */
+    #centerModal {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #102a1d 0%, #081810 100%);
+      border: 4px solid #c1121f;
+      outline: 2px solid #ffd166;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    #centerModal.active {
+      display: flex;
+    }
+
+    .modal-icon {
+      font-size: 2.3rem;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #ffd166;
+      margin-bottom: 8px;
+    }
+
+    .modal-time {
+      font-size: 1.48rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #c1121f, #780000);
+      border: 1.5px solid #ffd166;
+      padding: 8px 18px;
+      border-radius: 12px;
+      margin: 4px 0 12px;
+      box-shadow: 0 4px 12px rgba(193, 18, 31, 0.5);
+    }
+
+    .modal-desc {
+      font-size: 0.86rem;
+      color: #e9ecef;
+      margin-bottom: 12px;
+      line-height: 1.48;
+    }
+
+    #nicknameInput {
+      width: 200px;
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      text-align: center;
+      border-radius: 10px;
+      border: 2px solid #ffd166;
+      background: #1b4332;
+      color: #fff;
+      outline: none;
+      margin-bottom: 8px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #nicknameInput::placeholder {
+      font-size: 0.85rem;
+      color: #95d5b2;
+    }
+
+    #inputError {
+      font-size: 0.8rem;
+      color: #ff758f;
+      min-height: 1.1em;
+      margin-bottom: 6px;
+    }
+
+    button {
+      padding: 11px 22px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #d62828, #9b2226);
+      border: 1.5px solid #ffd166;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .pulse-wait {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      color: #ffd166;
+      font-size: 0.82rem;
+      font-weight: 700;
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .hint-footer {
+      margin-top: 12px;
+      font-size: 0.76rem;
+      color: #b7e4c7;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="game-container">
+    <div class="header">
+      <h1>
+        🎄 구매 아카데미 아이스 브레이킹 🎅
+        <span class="sub-title">크리스마스 루돌프 구슬 미로</span>
+      </h1>
+      <div class="player-bar">
+        <span id="playerNameDisplay">참가자: 미등록</span>
+        <span><span class="conn-dot"></span>실시간 연결됨</span>
+      </div>
+      <div class="hud">
+        <span class="badge-level" id="levelText">READY</span>
+        <span class="badge-timer">⏱ <span id="timerText">00.00</span>초</span>
+      </div>
+    </div>
+
+    <div id="status">이름(닉네임)을 입력하고 입장해 주세요!</div>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="420" height="420"></canvas>
+
+      <!-- 미로를 가린 상태의 입장 / 대기 / 클리어 모달 -->
+      <div id="centerModal" class="active">
+        <div class="modal-icon" id="modalIcon">🎁</div>
+        <div class="modal-title" id="modalTitle">참가자 등록 및 센서 허용</div>
+        <div class="modal-time" id="modalTime" style="display:none;">총 시간: 00.00초</div>
+        <div class="modal-desc" id="modalDesc">이름 또는 닉네임을 입력하고 입장하면<br>진행자 신호에 맞춰 미로가 열립니다!</div>
+        <input type="text" id="nicknameInput" maxlength="12" placeholder="이름 / 닉네임 입력" autocomplete="off" />
+        <div id="inputError"></div>
+        <button id="joinBtn">🎅 참가 입장하기</button>
+        <div class="pulse-wait" id="waitBadge" style="display:none;">⏳ 진행자의 다음 신호 대기 중...</div>
+      </div>
+    </div>
+
+    <div class="hint-footer">모바일: 기기 기울이기 | PC: 방향키(↑↓←→) 또는 WASD</div>
+  </div>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    /* =========================================================================
+       👇 [필수] Firebase 콘솔에서 복사한 본인의 설정값을 아래에 붙여넣으세요!
+       ========================================================================= */
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    /* ================= 1. 눈 내리는 배경 효과 ================= */
+    const snowCanvas = document.getElementById("snowCanvas");
+    const snowCtx = snowCanvas.getContext("2d");
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeSnow);
+    resizeSnow();
+
+    for (let i = 0; i < 65; i++) {
+      snowflakes.push({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 3 + 1.2,
+        speedY: Math.random() * 1.1 + 0.4,
+        speedX: Math.random() * 0.6 - 0.3
+      });
+    }
+
+    function animateSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowCtx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      snowCtx.beginPath();
+      for (const f of snowflakes) {
+        snowCtx.moveTo(f.x, f.y);
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.speedY;
+        f.x += f.speedX;
+        if (f.y > snowCanvas.height) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+      }
+      snowCtx.fill();
+      requestAnimationFrame(animateSnow);
+    }
+    animateSnow();
+
+    /* ================= 2. 미로 맵 데이터 (1: 벽, 0: 길, 2: 도착점, 3: 시작점) ================= */
+    const mapLevel1 = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,3,0,0,1,0,1,0,0,0,0,0,1],
+      [1,1,1,0,1,0,1,0,1,0,1,1,1],
+      [1,0,0,0,1,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,1,1,1,1,1,1,0,1],
+      [1,0,0,0,0,0,0,0,0,0,1,0,1],
+      [1,1,1,1,1,1,1,1,1,0,1,0,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,1],
+      [1,0,1,0,1,0,1,1,1,1,1,0,1],
+      [1,0,1,0,0,0,1,0,0,0,1,0,1],
+      [1,0,1,1,1,1,1,0,1,0,1,0,1],
+      [1,0,0,0,0,0,0,0,1,0,0,2,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const mapLevel2 = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1],
+      [1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1],
+      [1,1,1,0,1,1,1,1,1,1,1,1,1,0,1,0,1],
+      [1,0,0,0,0,0,0,0,1,0,0,0,1,0,1,0,1],
+      [1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,0,1],
+      [1,0,0,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+      [1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1],
+      [1,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,1],
+      [1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,0,1],
+      [1,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,1],
+      [1,0,1,1,1,0,1,0,1,1,1,0,1,0,1,0,1],
+      [1,0,1,0,1,0,0,0,1,0,0,0,1,0,1,0,1],
+      [1,0,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
+      [1,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const mapLevel3 = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,3,1],
+      [1,0,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1,0,1],
+      [1,0,1,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1],
+      [1,0,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1],
+      [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,1],
+      [1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1],
+      [1,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,0,1],
+      [1,0,0,0,1,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1],
+      [1,0,1,1,1,0,1,0,1,0,1,1,1,0,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1],
+      [1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1],
+      [1,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0,0,0,1],
+      [1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1],
+      [1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1],
+      [1,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const mapLevel4 = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,2,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,1],
+      [1,1,1,1,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1],
+      [1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,1,0,1],
+      [1,0,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1],
+      [1,0,0,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0,1],
+      [1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1],
+      [1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1],
+      [1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,1],
+      [1,1,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1],
+      [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1],
+      [1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,0,0,1],
+      [1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,3,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const mapLevel5 = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1],
+      [1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1],
+      [1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,1],
+      [1,0,1,1,1,0,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1],
+      [1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,1],
+      [1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1],
+      [1,0,0,0,0,0,1,0,0,3,1,0,1,0,1,0,0,0,1,0,1],
+      [1,0,1,1,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1],
+      [1,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1,0,1,0,1],
+      [1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1,0,1],
+      [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,0,0,1],
+      [1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1],
+      [1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1],
+      [1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,1],
+      [1,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1],
+      [1,0,1,1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1],
+      [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    const LEVELS = {
+      1: { name: "LEVEL 1", invertX: false, invertY: false, map: mapLevel1, isHidden: false },
+      2: { name: "LEVEL 2", invertX: false, invertY: false, map: mapLevel2, isHidden: false },
+      3: { name: "LEVEL 3", invertX: false, invertY: false, map: mapLevel3, isHidden: false },
+      4: { name: "LEVEL 4", invertX: false, invertY: true,  map: mapLevel4, isHidden: false },
+      5: { name: "LEVEL 5", invertX: true,  invertY: true,  map: mapLevel5, isHidden: false },
+      6: { name: "HIDDEN LEVEL 🎅", invertX: false, invertY: false, map: mapLevel3, isHidden: true }
+    };
+
+    /* ================= 3. 게임 상태 및 Firebase 실시간 동기화 ================= */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const levelTextEl = document.getElementById("levelText");
+    const timerTextEl = document.getElementById("timerText");
+    const playerNameDisplay = document.getElementById("playerNameDisplay");
+
+    const centerModal = document.getElementById("centerModal");
+    const modalIcon = document.getElementById("modalIcon");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalTime = document.getElementById("modalTime");
+    const modalDesc = document.getElementById("modalDesc");
+    const nicknameInput = document.getElementById("nicknameInput");
+    const inputError = document.getElementById("inputError");
+    const joinBtn = document.getElementById("joinBtn");
+    const waitBadge = document.getElementById("waitBadge");
+
+    let playerId = sessionStorage.getItem("maze_player_id") || ("p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+    sessionStorage.setItem("maze_player_id", playerId);
+    let nickname = sessionStorage.getItem("maze_nickname") || "";
+    if (nickname) nicknameInput.value = nickname;
+
+    let hasJoined = false;
+    let currentLevelNum = 1;
+    let currentMap = LEVELS[1].map;
+    let tileSize = canvas.width / currentMap.length;
+
+    const ball = { x: 0, y: 0, radius: 0, vx: 0, vy: 0 };
+    let rawInputX = 0;
+    let rawInputY = 0;
+    const keysPressed = {};
+
+    let isRunning = false;
+    let isPaused = true;
+    let isMazeRevealed = false;
+    let sensorInitialized = false;
+    let startTime = 0;
+    let elapsedSeconds = 0;
+    let bounceCooldown = 0;
+    let hiddenBounceCount = 0;
+
+    let latestControl = { status: "WAITING", stage: 1, roundId: 0 };
+    let lastAppliedRoundId = -1;
+
+    function findStartTile(map) {
+      for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) {
+          if (map[r][c] === 3) return { r, c };
+        }
+      }
+      return { r: 1, c: 1 };
+    }
+
+    function showWaitingOverlay(title, desc, timeText = null) {
+      isPaused = true;
+      isMazeRevealed = false;
+      modalIcon.textContent = timeText ? "🎉" : "🎄";
+      modalTitle.textContent = title;
+      if (timeText) {
+        modalTime.style.display = "block";
+        modalTime.textContent = timeText;
+      } else {
+        modalTime.style.display = "none";
+      }
+      modalDesc.innerHTML = desc;
+      nicknameInput.style.display = "none";
+      inputError.textContent = "";
+      joinBtn.style.display = "none";
+      waitBadge.style.display = "inline-block";
+      centerModal.classList.add("active");
+    }
+
+    function startStageFromHost(stageNum, roundId) {
+      lastAppliedRoundId = roundId;
+      currentLevelNum = stageNum;
+      const cfg = LEVELS[stageNum] || LEVELS[1];
+      currentMap = cfg.map;
+      tileSize = canvas.width / currentMap.length;
+
+      const startPos = findStartTile(currentMap);
+      ball.x = (startPos.c + 0.5) * tileSize;
+      ball.y = (startPos.r + 0.5) * tileSize;
+      ball.radius = tileSize * 0.31;
+      ball.vx = 0;
+      ball.vy = 0;
+
+      levelTextEl.textContent = cfg.name;
+      elapsedSeconds = 0;
+      startTime = performance.now();
+      timerTextEl.textContent = "00.00";
+      hiddenBounceCount = 0;
+
+      isPaused = false;
+      isMazeRevealed = true;
+      centerModal.classList.remove("active");
+      statusEl.textContent = "루돌프 구슬을 움직여 황금 별(★)에 도착하세요!";
+
+      db.ref("game/players/" + playerId).update({
+        nickname: nickname,
+        status: cfg.isHidden ? "HIDDEN" : "PLAYING",
+        currentStage: stageNum,
+        currentStageTime: 0,
+        hiddenBounces: 0,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+
+    db.ref("game/control").on("value", (snapshot) => {
+      const ctrl = snapshot.val();
+      if (!ctrl) return;
+      latestControl = ctrl;
+
+      if (!hasJoined) return;
+
+      if (ctrl.status === "WAITING") {
+        levelTextEl.textContent = "WAITING";
+        statusEl.textContent = "진행자가 다음 스테이지를 준비하고 있습니다.";
+        showWaitingOverlay(
+          "잠시 대기해 주세요!",
+          "진행자가 다음 스테이지를 시작하면<br>미로가 자동으로 열립니다."
+        );
+        db.ref("game/players/" + playerId).update({
+          status: "WAITING",
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+      } else if (ctrl.status === "PLAYING" && ctrl.roundId !== lastAppliedRoundId) {
+        startStageFromHost(ctrl.stage || 1, ctrl.roundId);
+      }
+    });
+
+    /* ================= 4. 센서 및 키보드 입력 처리 ================= */
+    function handleOrientation(event) {
+      if (event.gamma !== null && event.beta !== null) {
+        rawInputX = Math.max(-30, Math.min(30, event.gamma)) / 30;
+        rawInputY = Math.max(-30, Math.min(30, event.beta)) / 30;
+      }
+    }
+
+    async function initSensors() {
+      if (sensorInitialized) return;
+      sensorInitialized = true;
+
+      if (
+        typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function"
+      ) {
+        try {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          if (permission === "granted") {
+            window.addEventListener("deviceorientation", handleOrientation);
+          }
+        } catch (err) {}
+      } else {
+        window.addEventListener("deviceorientation", handleOrientation);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === nicknameInput) {
+        if (e.key === "Enter") handleJoin();
+        return;
+      }
+      keysPressed[e.key.toLowerCase()] = true;
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      keysPressed[e.key.toLowerCase()] = false;
+    });
+
+    function getEffectiveTilt() {
+      let tx = rawInputX;
+      let ty = rawInputY;
+
+      let kx = 0, ky = 0;
+      if (keysPressed["arrowleft"] || keysPressed["a"]) kx -= 0.75;
+      if (keysPressed["arrowright"] || keysPressed["d"]) kx += 0.75;
+      if (keysPressed["arrowup"] || keysPressed["w"]) ky -= 0.75;
+      if (keysPressed["arrowdown"] || keysPressed["s"]) ky += 0.75;
+
+      if (kx !== 0 || ky !== 0) {
+        tx = kx;
+        ty = ky;
+      }
+
+      const cfg = LEVELS[currentLevelNum];
+      if (cfg.invertX) tx = -tx;
+      if (cfg.invertY) ty = -ty;
+
+      return { tx, ty };
+    }
+
+    async function handleJoin() {
+      const name = nicknameInput.value.trim();
+      if (!name) {
+        inputError.textContent = "이름 또는 닉네임을 입력해 주세요!";
+        return;
+      }
+
+      await initSensors();
+
+      nickname = name;
+      sessionStorage.setItem("maze_nickname", nickname);
+      playerNameDisplay.textContent = `참가자: ${nickname}`;
+      hasJoined = true;
+
+      const playerRef = db.ref("game/players/" + playerId);
+      const snap = await playerRef.once("value");
+      const existing = snap.val() || {};
+
+      await playerRef.set({
+        nickname: nickname,
+        status: "WAITING",
+        currentStage: existing.currentStage || 0,
+        clearedCount: existing.clearedCount || 0,
+        totalTime: existing.totalTime || 0,
+        stageTimes: existing.stageTimes || {},
+        hiddenBounces: 0,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+
+      if (!isRunning) {
+        isRunning = true;
+        requestAnimationFrame(gameLoop);
+      }
+
+      if (latestControl && latestControl.status === "PLAYING") {
+        startStageFromHost(latestControl.stage || 1, latestControl.roundId);
+      } else {
+        statusEl.textContent = "입장 완료! 진행자가 게임을 시작할 때까지 기다려주세요.";
+        showWaitingOverlay(
+          `${nickname}님 환영합니다!`,
+          "진행자가 대시보드에서 스테이지를 시작하면<br>미로가 자동으로 열립니다."
+        );
+      }
+    }
+
+    joinBtn.addEventListener("click", handleJoin);
+
+    /* ================= 5. 스테이지 클리어 처리 및 Firebase 기록 ================= */
+    async function handleStageClear() {
+      const cfg = LEVELS[currentLevelNum];
+      const clearTime = Number(elapsedSeconds.toFixed(2));
+      const formattedTime = clearTime.toFixed(2);
+
+      statusEl.textContent = `${cfg.name} 클리어! 다음 스테이지 시작을 기다려주세요.`;
+      showWaitingOverlay(
+        `${cfg.name} 클리어!`,
+        "기록이 실시간 대시보드에 전송되었습니다.<br>진행자의 다음 스테이지 시작을 기다려주세요!",
+        `총 시간: ${formattedTime}초`
+      );
+
+      const playerRef = db.ref("game/players/" + playerId);
+      const snap = await playerRef.once("value");
+      const data = snap.val() || {};
+      const stageTimes = data.stageTimes || {};
+      stageTimes["stage" + currentLevelNum] = clearTime;
+
+      let sumTime = 0;
+      let count = 0;
+      for (let s = 1; s <= 5; s++) {
+        if (typeof stageTimes["stage" + s] === "number") {
+          sumTime += stageTimes["stage" + s];
+          count++;
+        }
+      }
+
+      await playerRef.update({
+        nickname: nickname,
+        status: "CLEARED",
+        currentStage: currentLevelNum,
+        currentStageTime: clearTime,
+        clearedCount: count,
+        totalTime: Number(sumTime.toFixed(2)),
+        stageTimes: stageTimes,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
+
+    /* ================= 6. 물리 충돌 및 게임 루프 ================= */
+    function resolveWallCollisions() {
+      const minCol = Math.max(0, Math.floor((ball.x - ball.radius) / tileSize));
+      const maxCol = Math.min(currentMap.length - 1, Math.floor((ball.x + ball.radius) / tileSize));
+      const minRow = Math.max(0, Math.floor((ball.y - ball.radius) / tileSize));
+      const maxRow = Math.min(currentMap.length - 1, Math.floor((ball.y + ball.radius) / tileSize));
+
+      for (let r = minRow; r <= maxRow; r++) {
+        for (let c = minCol; c <= maxCol; c++) {
+          if (currentMap[r][c] === 1) {
+            const rectX = c * tileSize;
+            const rectY = r * tileSize;
+            const closestX = Math.max(rectX, Math.min(ball.x, rectX + tileSize));
+            const closestY = Math.max(rectY, Math.min(ball.y, rectY + tileSize));
+
+            const dx = ball.x - closestX;
+            const dy = ball.y - closestY;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < ball.radius * ball.radius) {
+              const dist = Math.sqrt(distSq) || 0.001;
+              const overlap = ball.radius - dist;
+              const nx = dx / dist;
+              const ny = dy / dist;
+
+              ball.x += nx * overlap;
+              ball.y += ny * overlap;
+
+              const dot = ball.vx * nx + ball.vy * ny;
+              if (dot < 0) {
+                ball.vx -= 1.25 * dot * nx;
+                ball.vy -= 1.25 * dot * ny;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function update() {
+      if (!isRunning || isPaused) return;
+
+      elapsedSeconds = (performance.now() - startTime) / 1000;
+      timerTextEl.textContent = elapsedSeconds.toFixed(2).padStart(5, "0");
+
+      const { tx, ty } = getEffectiveTilt();
+      const accel = 0.34;
+      const friction = 0.91;
+
+      ball.vx = (ball.vx + tx * accel) * friction;
+      ball.vy = (ball.vy + ty * accel) * friction;
+
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+
+      resolveWallCollisions();
+
+      if (bounceCooldown > 0) bounceCooldown--;
+
+      const col = Math.floor(ball.x / tileSize);
+      const row = Math.floor(ball.y / tileSize);
+
+      if (currentMap[row] && currentMap[row][col] === 2) {
+        const cfg = LEVELS[currentLevelNum];
+        if (cfg.isHidden) {
+          const goalCenterX = (col + 0.5) * tileSize;
+          const goalCenterY = (row + 0.5) * tileSize;
+          let pushX = ball.x - goalCenterX;
+          let pushY = ball.y - goalCenterY;
+          const len = Math.hypot(pushX, pushY) || 1;
+          pushX /= len;
+          pushY /= len;
+
+          ball.x = goalCenterX + pushX * (tileSize * 0.75);
+          ball.y = goalCenterY + pushY * (tileSize * 0.75);
+          ball.vx = pushX * 9.5;
+          ball.vy = pushY * 9.5;
+
+          if (bounceCooldown === 0) {
+            bounceCooldown = 25;
+            hiddenBounceCount++;
+            statusEl.textContent = `🎅 호호호! 여긴 가짜 출구입니다! (${hiddenBounceCount}회 튕김) 🎄`;
+            db.ref("game/players/" + playerId).update({
+              hiddenBounces: hiddenBounceCount,
+              updatedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+          }
+        } else {
+          handleStageClear();
+        }
+      }
+    }
+
+    /* ================= 7. 크리스마스 테마 렌더링 ================= */
+    function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+      let rot = (Math.PI / 2) * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerRadius);
+      for (let i = 0; i < spikes; i++) {
+        x = cx + Math.cos(rot) * outerRadius;
+        y = cy + Math.sin(rot) * outerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+
+        x = cx + Math.cos(rot) * innerRadius;
+        y = cy + Math.sin(rot) * innerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+      }
+      ctx.lineTo(cx, cy - outerRadius);
+      ctx.closePath();
+      ctx.fillStyle = "#ffd166";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#f77f00";
+      ctx.stroke();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#0b2518";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (!isMazeRevealed) return;
+
+      for (let r = 0; r < currentMap.length; r++) {
+        for (let c = 0; c < currentMap[r].length; c++) {
+          const x = c * tileSize;
+          const y = r * tileSize;
+
+          if (currentMap[r][c] === 1) {
+            ctx.fillStyle = "#1b4332";
+            ctx.fillRect(x, y, tileSize + 0.5, tileSize + 0.5);
+
+            ctx.fillStyle = "#2d6a4f";
+            ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
+
+            ctx.fillStyle = "#e8f5e9";
+            ctx.fillRect(x + 1, y + 1, tileSize - 2, Math.max(2.5, tileSize * 0.16));
+
+            if ((r + c) % 4 === 0) {
+              ctx.beginPath();
+              ctx.arc(x + tileSize * 0.5, y + tileSize * 0.58, Math.max(1.8, tileSize * 0.11), 0, Math.PI * 2);
+              ctx.fillStyle = (r % 2 === 0) ? "#ff4d6d" : "#ffd166";
+              ctx.fill();
+            }
+          } else if (currentMap[r][c] === 2) {
+            ctx.fillStyle = "rgba(255, 209, 102, 0.22)";
+            ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+            drawStar(x + tileSize / 2, y + tileSize / 2, 5, tileSize * 0.38, tileSize * 0.17);
+          } else if (currentMap[r][c] === 3) {
+            ctx.fillStyle = "rgba(149, 213, 178, 0.18)";
+            ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+            ctx.strokeStyle = "rgba(149, 213, 178, 0.45)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+          }
+        }
+      }
+
+      const grad = ctx.createRadialGradient(
+        ball.x - ball.radius * 0.3,
+        ball.y - ball.radius * 0.3,
+        ball.radius * 0.1,
+        ball.x,
+        ball.y,
+        ball.radius
+      );
+      grad.addColorStop(0, "#ff8fa3");
+      grad.addColorStop(0.4, "#e63946");
+      grad.addColorStop(1, "#800f2f");
+
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#ffd166";
+      ctx.stroke();
+      ctx.closePath();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    draw();
+    setTimeout(() => nicknameInput.focus(), 100);
+  </script>
+</body>
+</html>
