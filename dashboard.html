@@ -83,7 +83,6 @@
       gap: 8px;
     }
 
-    /* 이벤트 생성/종료/선택 영역 */
     .event-row {
       display: flex;
       flex-wrap: wrap;
@@ -186,6 +185,11 @@
       padding: 14px 18px;
     }
 
+    .stat-card.timer-card {
+      background: linear-gradient(135deg, rgba(120, 0, 0, 0.5), #102a1d);
+      border-color: rgba(255, 209, 102, 0.75);
+    }
+
     .stat-title {
       font-size: 0.82rem;
       color: #95d5b2;
@@ -196,6 +200,14 @@
       font-weight: 800;
       color: #ffffff;
       margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-sub {
+      font-size: 0.78rem;
+      color: #ffd166;
+      margin-top: 2px;
+      min-height: 1em;
     }
 
     .board-card {
@@ -307,7 +319,7 @@
   <div class="container">
     <header>
       <div>
-        <h1>🎄 <span id="headerEventName">구매 아카데미 아이스 브레이킹</span> - 진행자 대시보드</h1>
+        <h1 id="headerTitle">🎄 진행자 대시보드</h1>
         <p>이벤트를 생성하면 참가자 화면의 타이틀이 해당 이벤트명으로 자동 변경되며 결과가 영구 저장됩니다.</p>
       </div>
       <div class="live-status-box">
@@ -316,7 +328,6 @@
       </div>
     </header>
 
-    <!-- 1. 이벤트 시작 / 종료 및 과거 이벤트 조회 -->
     <section class="panel">
       <div class="panel-title">
         <span>📌 이벤트 관리 (시작 / 종료)</span>
@@ -327,7 +338,7 @@
           id="eventNameInput"
           class="event-input"
           maxlength="40"
-          placeholder="예: 2026 하반기 구매 아카데미 1조"
+          placeholder="예: 2026 하반기 워크숍 1조"
         />
         <button class="btn-create" id="startEventBtn">🚀 새 이벤트 시작</button>
         <button class="btn-end" id="endEventBtn" disabled>🛑 현재 이벤트 종료</button>
@@ -340,7 +351,6 @@
       </div>
     </section>
 
-    <!-- 2. 원격 스테이지 제어 패널 -->
     <section class="panel">
       <div class="panel-title">
         <span>🎮 스테이지 원격 제어 (현재 진행 중인 이벤트에 즉시 적용)</span>
@@ -356,8 +366,12 @@
       </div>
     </section>
 
-    <!-- 3. 실시간 통계 요약 -->
     <section class="summary-grid">
+      <div class="stat-card timer-card">
+        <div class="stat-title">현재 레벨 진행 시간</div>
+        <div class="stat-num" id="stageTimerDisplay" style="color:#ffd166;">00.00초</div>
+        <div class="timer-sub" id="stageTimerSub">대기 중</div>
+      </div>
       <div class="stat-card">
         <div class="stat-title">참가자 수</div>
         <div class="stat-num" id="statTotal">0명</div>
@@ -372,7 +386,6 @@
       </div>
     </section>
 
-    <!-- 4. 참가자 리더보드 및 선택 삭제 -->
     <section class="board-card">
       <div class="panel-title" style="margin-bottom: 10px;">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -422,7 +435,7 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    const headerEventName = document.getElementById("headerEventName");
+    const headerTitle = document.getElementById("headerTitle");
     const currentControlText = document.getElementById("currentControlText");
     const eventNameInput = document.getElementById("eventNameInput");
     const startEventBtn = document.getElementById("startEventBtn");
@@ -433,6 +446,8 @@
     const waitButton = document.querySelector("button[data-action='wait']");
     const allStageCtrlBtns = document.querySelectorAll(".stage-ctrl");
 
+    const stageTimerDisplay = document.getElementById("stageTimerDisplay");
+    const stageTimerSub = document.getElementById("stageTimerSub");
     const statTotal = document.getElementById("statTotal");
     const statPlaying = document.getElementById("statPlaying");
     const statCleared = document.getElementById("statCleared");
@@ -444,9 +459,16 @@
 
     let activeEventId = null;
     let activeEventName = "";
+    let activeControl = { status: "ENDED", stage: 0, roundId: 0 };
     let viewingEventId = null;
     let eventsCache = {};
     let selectedPlayerIds = new Set();
+
+    // 레벨 진행 타이머 상태
+    let timerInterval = null;
+    let timerRoundId = -1;
+    let stageStartTimestamp = 0;
+    let stageTimerFrozen = false;
 
     function formatDate(ts) {
       if (!ts) return "";
@@ -459,13 +481,75 @@
       return `${yy}-${mm}-${dd} ${hh}:${mi}`;
     }
 
+    function stopStageTimerInterval() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetAndStartStageTimer(roundId, stageNum) {
+      stopStageTimerInterval();
+      timerRoundId = roundId;
+      stageStartTimestamp = roundId || Date.now();
+      stageTimerFrozen = false;
+      stageTimerDisplay.textContent = "00.00초";
+      stageTimerDisplay.style.color = "#ffd166";
+      stageTimerSub.textContent = stageNum === 6 ? "HIDDEN 진행 중" : `LEVEL ${stageNum} 진행 중`;
+
+      timerInterval = setInterval(() => {
+        if (stageTimerFrozen) return;
+        const sec = Math.max(0, (Date.now() - stageStartTimestamp) / 1000);
+        stageTimerDisplay.textContent = `${sec.toFixed(2).padStart(5, "0")}초`;
+      }, 50);
+    }
+
+    function resetStageTimerToIdle(label = "대기 중") {
+      stopStageTimerInterval();
+      timerRoundId = -1;
+      stageTimerFrozen = false;
+      stageTimerDisplay.textContent = "00.00초";
+      stageTimerDisplay.style.color = "#ffd166";
+      stageTimerSub.textContent = label;
+    }
+
+    function freezeStageTimer() {
+      if (stageTimerFrozen) return;
+      stageTimerFrozen = true;
+      stopStageTimerInterval();
+      const sec = Math.max(0, (Date.now() - stageStartTimestamp) / 1000);
+      stageTimerDisplay.textContent = `${sec.toFixed(2).padStart(5, "0")}초`;
+      stageTimerDisplay.style.color = "#80ed99";
+      stageTimerSub.textContent = "전원 클리어! (정지됨)";
+    }
+
+    function checkAllPlayersCleared() {
+      if (!activeEventId || activeControl.status !== "PLAYING" || activeControl.stage === 6) {
+        return;
+      }
+      if (stageTimerFrozen) return;
+
+      const ev = eventsCache[activeEventId];
+      if (!ev || !ev.players) return;
+
+      const list = Object.values(ev.players);
+      if (list.length === 0) return;
+
+      const allCleared = list.every(
+        (p) => p.status === "CLEARED" && Number(p.currentStage) === Number(activeControl.stage)
+      );
+
+      if (allCleared) {
+        freezeStageTimer();
+      }
+    }
+
     function updateDeleteButton() {
       const count = selectedPlayerIds.size;
       deleteSelectedBtn.textContent = `🗑 선택 참가자 삭제 (${count}명)`;
       deleteSelectedBtn.disabled = count === 0 || !viewingEventId;
     }
 
-    /* ================= 1. 새 이벤트 시작 / 종료 ================= */
     startEventBtn.addEventListener("click", async () => {
       const name = eventNameInput.value.trim();
       if (!name) {
@@ -474,7 +558,6 @@
         return;
       }
 
-      // 기존 진행 중인 이벤트가 있으면 자동 종료 처리 확인
       if (activeEventId && eventsCache[activeEventId] && eventsCache[activeEventId].status === "ACTIVE") {
         const ok = confirm(`현재 진행 중인 "${activeEventName}" 이벤트를 종료하고 새 이벤트 "${name}"을(를) 시작할까요?`);
         if (!ok) return;
@@ -522,11 +605,10 @@
         stage: 0,
         roundId: Date.now(),
         activeEventId: null,
-        activeEventName: activeEventName
+        activeEventName: ""
       });
     });
 
-    /* ================= 2. 스테이지 원격 제어 ================= */
     stageButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!activeEventId) return;
@@ -552,7 +634,6 @@
       });
     });
 
-    /* ================= 3. 이벤트 드롭다운 변경 ================= */
     eventHistorySelect.addEventListener("change", () => {
       viewingEventId = eventHistorySelect.value || null;
       selectedPlayerIds.clear();
@@ -561,7 +642,6 @@
       renderViewingEvent();
     });
 
-    /* ================= 4. 선택 참가자 삭제 ================= */
     selectAllChk.addEventListener("change", () => {
       const checkboxes = playerTableBody.querySelectorAll("input.player-chk");
       checkboxes.forEach((chk) => {
@@ -592,13 +672,20 @@
       updateDeleteButton();
     });
 
-    /* ================= 5. Firebase 실시간 리스너 ================= */
     db.ref("game/control").on("value", (snapshot) => {
-      const ctrl = snapshot.val() || { status: "ENDED", stage: 0, activeEventId: null, activeEventName: "" };
+      const ctrl = snapshot.val() || { status: "ENDED", stage: 0, roundId: 0, activeEventId: null, activeEventName: "" };
+      activeControl = ctrl;
       activeEventId = ctrl.activeEventId || null;
-      activeEventName = ctrl.activeEventName || "";
+      activeEventName = (ctrl.activeEventName || "").trim();
 
-      headerEventName.textContent = activeEventName || "구매 아카데미 아이스 브레이킹";
+      if (activeEventId && ctrl.status !== "ENDED" && activeEventName) {
+        headerTitle.textContent = `🎄 ${activeEventName} - 진행자 대시보드`;
+        document.title = `${activeEventName} - 진행자 대시보드`;
+      } else {
+        headerTitle.textContent = "🎄 진행자 대시보드";
+        document.title = "진행자 대시보드 - 크리스마스 루돌프 구슬 미로";
+      }
+
       stageButtons.forEach((b) => b.classList.remove("active-stage"));
 
       const hasActive = Boolean(activeEventId && ctrl.status !== "ENDED");
@@ -607,13 +694,21 @@
 
       if (!hasActive) {
         currentControlText.textContent = "진행 중인 이벤트 없음";
+        resetStageTimerToIdle("이벤트 종료됨");
       } else if (ctrl.status === "PLAYING") {
         const label = ctrl.stage === 6 ? "HIDDEN LEVEL 진행 중 🎅" : `LEVEL ${ctrl.stage} 진행 중 🔥`;
         currentControlText.textContent = label;
         const activeBtn = document.querySelector(`button[data-stage="${ctrl.stage}"]`);
         if (activeBtn) activeBtn.classList.add("active-stage");
+
+        // 새 레벨(roundId 변경)이 시작되면 타이머 초기화 및 재시작
+        if (ctrl.roundId !== timerRoundId) {
+          resetAndStartStageTimer(ctrl.roundId, ctrl.stage);
+        }
+        checkAllPlayersCleared();
       } else {
         currentControlText.textContent = "대기 중 (미로 가림)";
+        resetStageTimerToIdle("대기 중");
       }
     });
 
@@ -641,6 +736,7 @@
         })
         .join("");
 
+      checkAllPlayersCleared();
       renderViewingEvent();
     });
 
@@ -671,7 +767,6 @@
       const playersObj = ev.players || {};
       const list = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
 
-      // 이미 삭제된 ID가 선택 Set에 남아있으면 제거
       const validIds = new Set(list.map((p) => p.id));
       selectedPlayerIds.forEach((id) => {
         if (!validIds.has(id)) selectedPlayerIds.delete(id);

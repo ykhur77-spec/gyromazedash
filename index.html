@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>구매 아카데미 아이스 브레이킹 - 크리스마스 루돌프 구슬 미로</title>
+  <title>크리스마스 루돌프 구슬 미로</title>
   <style>
     * {
       box-sizing: border-box;
@@ -65,6 +65,11 @@
       text-shadow: 0 2px 6px rgba(193, 18, 31, 0.85);
       letter-spacing: -0.4px;
       word-break: keep-all;
+    }
+
+    h1 #eventTitleLine {
+      display: none;
+      margin-bottom: 2px;
     }
 
     h1 .sub-title {
@@ -271,7 +276,7 @@
   <div class="game-container">
     <div class="header">
       <h1>
-        🎄 <span id="eventTitleText">구매 아카데미 아이스 브레이킹</span> 🎅
+        <span id="eventTitleLine">🎄 <span id="eventTitleText"></span> 🎅</span>
         <span class="sub-title">크리스마스 루돌프 구슬 미로</span>
       </h1>
       <div class="player-bar">
@@ -483,6 +488,7 @@
     /* ================= 3. 게임 상태 및 Firebase 실시간 동기화 ================= */
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+    const eventTitleLine = document.getElementById("eventTitleLine");
     const eventTitleText = document.getElementById("eventTitleText");
     const statusEl = document.getElementById("status");
     const levelTextEl = document.getElementById("levelText");
@@ -533,9 +539,16 @@
     }
 
     function applyEventTitle(name) {
-      const displayName = (name && name.trim()) ? name.trim() : "구매 아카데미 아이스 브레이킹";
-      eventTitleText.textContent = displayName;
-      document.title = `${displayName} - 크리스마스 루돌프 구슬 미로`;
+      const trimmed = (name && name.trim()) ? name.trim() : "";
+      if (trimmed) {
+        eventTitleText.textContent = trimmed;
+        eventTitleLine.style.display = "block";
+        document.title = `${trimmed} - 크리스마스 루돌프 구슬 미로`;
+      } else {
+        eventTitleText.textContent = "";
+        eventTitleLine.style.display = "none";
+        document.title = "크리스마스 루돌프 구슬 미로";
+      }
     }
 
     function findStartTile(map) {
@@ -618,16 +631,13 @@
       }
     }
 
-    // 대시보드 원격 제어 신호 수신
     db.ref("game/control").on("value", async (snapshot) => {
       const ctrl = snapshot.val();
       if (!ctrl) return;
       latestControl = ctrl;
 
-      // 4. 이벤트명 실시간 반영
       applyEventTitle(ctrl.activeEventName);
 
-      // 이벤트가 바뀐 경우 새 이벤트 참가자 등록 처리
       const prevEventId = activeEventId;
       activeEventId = ctrl.activeEventId || null;
 
@@ -649,7 +659,6 @@
         return;
       }
 
-      // 참가 상태에서 이벤트가 새로 시작되었으면 새 이벤트 노드에 참가자 재등록
       if (activeEventId && activeEventId !== prevEventId && ctrl.status !== "ENDED") {
         lastAppliedRoundId = -1;
         await registerPlayerInEvent(activeEventId);
