@@ -64,6 +64,7 @@
       color: #ffd166;
       text-shadow: 0 2px 6px rgba(193, 18, 31, 0.85);
       letter-spacing: -0.4px;
+      word-break: keep-all;
     }
 
     h1 .sub-title {
@@ -143,7 +144,6 @@
       display: block;
     }
 
-    /* 미로를 가리는 중앙 대기 / 입장 / 클리어 오버레이 */
     #centerModal {
       position: absolute;
       inset: 0;
@@ -271,7 +271,7 @@
   <div class="game-container">
     <div class="header">
       <h1>
-        🎄 구매 아카데미 아이스 브레이킹 🎅
+        🎄 <span id="eventTitleText">구매 아카데미 아이스 브레이킹</span> 🎅
         <span class="sub-title">크리스마스 루돌프 구슬 미로</span>
       </h1>
       <div class="player-bar">
@@ -289,7 +289,6 @@
     <div class="canvas-wrapper">
       <canvas id="gameCanvas" width="420" height="420"></canvas>
 
-      <!-- 미로를 가린 상태의 입장 / 대기 / 클리어 모달 -->
       <div id="centerModal" class="active">
         <div class="modal-icon" id="modalIcon">🎁</div>
         <div class="modal-title" id="modalTitle">참가자 등록 및 센서 허용</div>
@@ -310,9 +309,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <script>
-    /* =========================================================================
-       👇 [필수] Firebase 콘솔에서 복사한 본인의 설정값을 아래에 붙여넣으세요!
-       ========================================================================= */
     const firebaseConfig = {
       apiKey: "AIzaSyAExa7oo42xgaUjJB8--3BBLEY-33RTuUM",
       authDomain: "cpo-rudolph-maze.firebaseapp.com",
@@ -487,6 +483,7 @@
     /* ================= 3. 게임 상태 및 Firebase 실시간 동기화 ================= */
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+    const eventTitleText = document.getElementById("eventTitleText");
     const statusEl = document.getElementById("status");
     const levelTextEl = document.getElementById("levelText");
     const timerTextEl = document.getElementById("timerText");
@@ -508,6 +505,7 @@
     if (nickname) nicknameInput.value = nickname;
 
     let hasJoined = false;
+    let activeEventId = null;
     let currentLevelNum = 1;
     let currentMap = LEVELS[1].map;
     let tileSize = canvas.width / currentMap.length;
@@ -526,8 +524,19 @@
     let bounceCooldown = 0;
     let hiddenBounceCount = 0;
 
-    let latestControl = { status: "WAITING", stage: 1, roundId: 0 };
+    let latestControl = { status: "ENDED", stage: 0, roundId: 0, activeEventId: null, activeEventName: "" };
     let lastAppliedRoundId = -1;
+
+    function getPlayerRef(evId = activeEventId) {
+      if (!evId) return null;
+      return db.ref(`game/events/${evId}/players/${playerId}`);
+    }
+
+    function applyEventTitle(name) {
+      const displayName = (name && name.trim()) ? name.trim() : "구매 아카데미 아이스 브레이킹";
+      eventTitleText.textContent = displayName;
+      document.title = `${displayName} - 크리스마스 루돌프 구슬 미로`;
+    }
 
     function findStartTile(map) {
       for (let r = 0; r < map.length; r++) {
@@ -538,10 +547,10 @@
       return { r: 1, c: 1 };
     }
 
-    function showWaitingOverlay(title, desc, timeText = null) {
+    function showWaitingOverlay(title, desc, timeText = null, icon = "🎄", showPulse = true) {
       isPaused = true;
       isMazeRevealed = false;
-      modalIcon.textContent = timeText ? "🎉" : "🎄";
+      modalIcon.textContent = icon;
       modalTitle.textContent = title;
       if (timeText) {
         modalTime.style.display = "block";
@@ -553,12 +562,26 @@
       nicknameInput.style.display = "none";
       inputError.textContent = "";
       joinBtn.style.display = "none";
-      waitBadge.style.display = "inline-block";
+      waitBadge.style.display = showPulse ? "inline-block" : "none";
       centerModal.classList.add("active");
     }
 
-    function startStageFromHost(stageNum, roundId) {
+    function showJoinOverlay(message = "이름 또는 닉네임을 입력하고 입장하면<br>진행자 신호에 맞춰 미로가 열립니다!") {
+      isPaused = true;
+      isMazeRevealed = false;
+      modalIcon.textContent = "🎁";
+      modalTitle.textContent = "참가자 등록 및 센서 허용";
+      modalTime.style.display = "none";
+      modalDesc.innerHTML = message;
+      nicknameInput.style.display = "inline-block";
+      joinBtn.style.display = "inline-block";
+      waitBadge.style.display = "none";
+      centerModal.classList.add("active");
+    }
+
+    function startStageFromHost(stageNum, roundId, evId) {
       lastAppliedRoundId = roundId;
+      activeEventId = evId;
       currentLevelNum = stageNum;
       const cfg = LEVELS[stageNum] || LEVELS[1];
       currentMap = cfg.map;
@@ -582,38 +605,101 @@
       centerModal.classList.remove("active");
       statusEl.textContent = "루돌프 구슬을 움직여 황금 별(★)에 도착하세요!";
 
-      db.ref("game/players/" + playerId).update({
-        nickname: nickname,
-        status: cfg.isHidden ? "HIDDEN" : "PLAYING",
-        currentStage: stageNum,
-        currentStageTime: 0,
-        hiddenBounces: 0,
-        updatedAt: firebase.database.ServerValue.TIMESTAMP
-      });
+      const ref = getPlayerRef(evId);
+      if (ref) {
+        ref.update({
+          nickname: nickname,
+          status: cfg.isHidden ? "HIDDEN" : "PLAYING",
+          currentStage: stageNum,
+          currentStageTime: 0,
+          hiddenBounces: 0,
+          updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+      }
     }
 
-    db.ref("game/control").on("value", (snapshot) => {
+    // 대시보드 원격 제어 신호 수신
+    db.ref("game/control").on("value", async (snapshot) => {
       const ctrl = snapshot.val();
       if (!ctrl) return;
       latestControl = ctrl;
 
-      if (!hasJoined) return;
+      // 4. 이벤트명 실시간 반영
+      applyEventTitle(ctrl.activeEventName);
 
-      if (ctrl.status === "WAITING") {
+      // 이벤트가 바뀐 경우 새 이벤트 참가자 등록 처리
+      const prevEventId = activeEventId;
+      activeEventId = ctrl.activeEventId || null;
+
+      if (!hasJoined) {
+        if (ctrl.status === "ENDED" || !activeEventId) {
+          levelTextEl.textContent = "CLOSED";
+          statusEl.textContent = "현재 진행 중인 이벤트가 없습니다.";
+          showWaitingOverlay(
+            "진행 대기 중",
+            "진행자가 새 이벤트를 시작하면<br>참가 화면이 열립니다.",
+            null,
+            "🎄",
+            true
+          );
+        } else {
+          showJoinOverlay();
+          statusEl.textContent = "이름(닉네임)을 입력하고 입장해 주세요!";
+        }
+        return;
+      }
+
+      // 참가 상태에서 이벤트가 새로 시작되었으면 새 이벤트 노드에 참가자 재등록
+      if (activeEventId && activeEventId !== prevEventId && ctrl.status !== "ENDED") {
+        lastAppliedRoundId = -1;
+        await registerPlayerInEvent(activeEventId);
+      }
+
+      if (ctrl.status === "ENDED" || !activeEventId) {
+        levelTextEl.textContent = "ENDED";
+        statusEl.textContent = "이벤트가 종료되었습니다. 참여해 주셔서 감사합니다!";
+        showWaitingOverlay(
+          "이벤트 종료",
+          "참여해 주셔서 감사합니다!<br>결과는 진행자 화면에서 확인해 주세요.",
+          null,
+          "🏁",
+          false
+        );
+      } else if (ctrl.status === "WAITING") {
         levelTextEl.textContent = "WAITING";
         statusEl.textContent = "진행자가 다음 스테이지를 준비하고 있습니다.";
         showWaitingOverlay(
           "잠시 대기해 주세요!",
           "진행자가 다음 스테이지를 시작하면<br>미로가 자동으로 열립니다."
         );
-        db.ref("game/players/" + playerId).update({
-          status: "WAITING",
-          updatedAt: firebase.database.ServerValue.TIMESTAMP
-        });
+        const ref = getPlayerRef(activeEventId);
+        if (ref) {
+          ref.update({
+            status: "WAITING",
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+          });
+        }
       } else if (ctrl.status === "PLAYING" && ctrl.roundId !== lastAppliedRoundId) {
-        startStageFromHost(ctrl.stage || 1, ctrl.roundId);
+        startStageFromHost(ctrl.stage || 1, ctrl.roundId, activeEventId);
       }
     });
+
+    async function registerPlayerInEvent(evId) {
+      const ref = getPlayerRef(evId);
+      if (!ref) return;
+      const snap = await ref.once("value");
+      const existing = snap.val() || {};
+      await ref.set({
+        nickname: nickname,
+        status: "WAITING",
+        currentStage: existing.currentStage || 0,
+        clearedCount: existing.clearedCount || 0,
+        totalTime: existing.totalTime || 0,
+        stageTimes: existing.stageTimes || {},
+        hiddenBounces: 0,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+    }
 
     /* ================= 4. 센서 및 키보드 입력 처리 ================= */
     function handleOrientation(event) {
@@ -686,6 +772,11 @@
         return;
       }
 
+      if (!activeEventId || latestControl.status === "ENDED") {
+        inputError.textContent = "현재 진행 중인 이벤트가 없습니다.";
+        return;
+      }
+
       await initSensors();
 
       nickname = name;
@@ -693,20 +784,7 @@
       playerNameDisplay.textContent = `참가자: ${nickname}`;
       hasJoined = true;
 
-      const playerRef = db.ref("game/players/" + playerId);
-      const snap = await playerRef.once("value");
-      const existing = snap.val() || {};
-
-      await playerRef.set({
-        nickname: nickname,
-        status: "WAITING",
-        currentStage: existing.currentStage || 0,
-        clearedCount: existing.clearedCount || 0,
-        totalTime: existing.totalTime || 0,
-        stageTimes: existing.stageTimes || {},
-        hiddenBounces: 0,
-        updatedAt: firebase.database.ServerValue.TIMESTAMP
-      });
+      await registerPlayerInEvent(activeEventId);
 
       if (!isRunning) {
         isRunning = true;
@@ -714,7 +792,7 @@
       }
 
       if (latestControl && latestControl.status === "PLAYING") {
-        startStageFromHost(latestControl.stage || 1, latestControl.roundId);
+        startStageFromHost(latestControl.stage || 1, latestControl.roundId, activeEventId);
       } else {
         statusEl.textContent = "입장 완료! 진행자가 게임을 시작할 때까지 기다려주세요.";
         showWaitingOverlay(
@@ -736,11 +814,15 @@
       showWaitingOverlay(
         `${cfg.name} 클리어!`,
         "기록이 실시간 대시보드에 전송되었습니다.<br>진행자의 다음 스테이지 시작을 기다려주세요!",
-        `총 시간: ${formattedTime}초`
+        `총 시간: ${formattedTime}초`,
+        "🎉",
+        true
       );
 
-      const playerRef = db.ref("game/players/" + playerId);
-      const snap = await playerRef.once("value");
+      const ref = getPlayerRef(activeEventId);
+      if (!ref) return;
+
+      const snap = await ref.once("value");
       const data = snap.val() || {};
       const stageTimes = data.stageTimes || {};
       stageTimes["stage" + currentLevelNum] = clearTime;
@@ -754,7 +836,7 @@
         }
       }
 
-      await playerRef.update({
+      await ref.update({
         nickname: nickname,
         status: "CLEARED",
         currentStage: currentLevelNum,
@@ -848,10 +930,13 @@
             bounceCooldown = 25;
             hiddenBounceCount++;
             statusEl.textContent = `🎅 호호호! 여긴 가짜 출구입니다! (${hiddenBounceCount}회 튕김) 🎄`;
-            db.ref("game/players/" + playerId).update({
-              hiddenBounces: hiddenBounceCount,
-              updatedAt: firebase.database.ServerValue.TIMESTAMP
-            });
+            const ref = getPlayerRef(activeEventId);
+            if (ref) {
+              ref.update({
+                hiddenBounces: hiddenBounceCount,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+              });
+            }
           }
         } else {
           handleStageClear();

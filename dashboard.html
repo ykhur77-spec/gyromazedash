@@ -15,7 +15,7 @@
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
     }
 
@@ -29,17 +29,17 @@
       border: 2px solid #d4af37;
       border-radius: 16px;
       padding: 18px 24px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
 
     header h1 {
-      font-size: 1.4rem;
+      font-size: 1.38rem;
       color: #ffd166;
     }
 
     header p {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #b7e4c7;
       margin-top: 4px;
     }
@@ -58,49 +58,94 @@
     }
 
     .live-status-value {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       color: #ffd166;
     }
 
-    /* 원격 제어 컨트롤 패널 */
-    .control-panel {
+    .panel {
       background: #102a1d;
-      border: 1.5px solid rgba(212, 175, 55, 0.6);
+      border: 1.5px solid rgba(212, 175, 55, 0.55);
       border-radius: 16px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
     }
 
     .panel-title {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: #ffd166;
       margin-bottom: 12px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+    }
+
+    /* 이벤트 생성/종료/선택 영역 */
+    .event-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .event-input {
+      flex: 1 1 240px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #d4af37;
+      background: #0b1f16;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .event-input::placeholder {
+      color: #74c69d;
+    }
+
+    .event-select {
+      flex: 1 1 280px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #d4af37;
+      background: #0b1f16;
+      color: #ffd166;
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
     }
 
     .btn-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 10px;
     }
 
     button {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: 1.5px solid #ffd166;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
-      transition: transform 0.1s ease, filter 0.15s ease;
+      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
     }
 
-    button:hover { filter: brightness(1.1); }
-    button:active { transform: scale(0.97); }
+    button:hover:not(:disabled) { filter: brightness(1.1); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-create {
+      background: linear-gradient(135deg, #2b9348, #1b4332);
+    }
+
+    .btn-end {
+      background: linear-gradient(135deg, #9b2226, #6a040f);
+    }
 
     .btn-stage {
       background: linear-gradient(135deg, #2d6a4f, #1b4332);
@@ -120,19 +165,18 @@
       background: linear-gradient(135deg, #b5838d, #6d6875);
     }
 
-    .btn-reset {
-      background: #2b2d42;
-      border-color: #8d99ae;
-      font-size: 0.82rem;
-      padding: 8px 12px;
+    .btn-delete-selected {
+      background: linear-gradient(135deg, #ae2012, #6a040f);
+      border-color: #ff758f;
+      font-size: 0.84rem;
+      padding: 8px 14px;
     }
 
-    /* 요약 카드 */
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .stat-card {
@@ -148,13 +192,12 @@
     }
 
     .stat-num {
-      font-size: 1.7rem;
+      font-size: 1.65rem;
       font-weight: 800;
       color: #ffffff;
       margin-top: 4px;
     }
 
-    /* 실시간 참가자 테이블 */
     .board-card {
       background: #102a1d;
       border: 1.5px solid rgba(212, 175, 55, 0.5);
@@ -163,14 +206,31 @@
       overflow-x: auto;
     }
 
+    .view-mode-badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .badge-live {
+      background: #d62828;
+      color: #fff;
+    }
+
+    .badge-archive {
+      background: #495057;
+      color: #e9ecef;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 720px;
+      min-width: 780px;
     }
 
     th, td {
-      padding: 12px 10px;
+      padding: 11px 10px;
       text-align: center;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 0.9rem;
@@ -184,6 +244,13 @@
 
     tr:hover {
       background: rgba(255, 255, 255, 0.04);
+    }
+
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+      accent-color: #d62828;
     }
 
     .rank-badge {
@@ -240,36 +307,59 @@
   <div class="container">
     <header>
       <div>
-        <h1>🎄 구매 아카데미 아이스 브레이킹 - 진행자 통제 대시보드</h1>
-        <p>버튼을 클릭하면 모든 참가자 화면의 미로가 즉시 열리고 실시간 기록이 집계됩니다.</p>
+        <h1>🎄 <span id="headerEventName">구매 아카데미 아이스 브레이킹</span> - 진행자 대시보드</h1>
+        <p>이벤트를 생성하면 참가자 화면의 타이틀이 해당 이벤트명으로 자동 변경되며 결과가 영구 저장됩니다.</p>
       </div>
       <div class="live-status-box">
         <div class="live-status-label">현재 송출 상태</div>
-        <div class="live-status-value" id="currentControlText">대기 중 (미로 가림)</div>
+        <div class="live-status-value" id="currentControlText">진행 중인 이벤트 없음</div>
       </div>
     </header>
 
-    <!-- 원격 스테이지 제어 패널 -->
-    <section class="control-panel">
+    <!-- 1. 이벤트 시작 / 종료 및 과거 이벤트 조회 -->
+    <section class="panel">
       <div class="panel-title">
-        <span>🎮 스테이지 원격 제어 (클릭 시 전체 참가자 동시 시작)</span>
-        <button class="btn-reset" id="resetAllBtn">🗑 전체 참가자/기록 초기화</button>
+        <span>📌 이벤트 관리 (시작 / 종료)</span>
       </div>
-      <div class="btn-grid">
-        <button class="btn-wait" data-action="wait">⏸ 전체 대기 (미로 가림)</button>
-        <button class="btn-stage" data-stage="1">▶ LEVEL 1 시작</button>
-        <button class="btn-stage" data-stage="2">▶ LEVEL 2 시작</button>
-        <button class="btn-stage" data-stage="3">▶ LEVEL 3 시작</button>
-        <button class="btn-stage" data-stage="4">▶ LEVEL 4 시작</button>
-        <button class="btn-stage" data-stage="5">▶ LEVEL 5 시작</button>
-        <button class="btn-stage btn-hidden" data-stage="6">🎅 HIDDEN 시작</button>
+      <div class="event-row">
+        <input
+          type="text"
+          id="eventNameInput"
+          class="event-input"
+          maxlength="40"
+          placeholder="예: 2026 하반기 구매 아카데미 1조"
+        />
+        <button class="btn-create" id="startEventBtn">🚀 새 이벤트 시작</button>
+        <button class="btn-end" id="endEventBtn" disabled>🛑 현재 이벤트 종료</button>
+      </div>
+      <div class="event-row" style="margin-top: 12px;">
+        <span style="font-size:0.88rem; color:#95d5b2; font-weight:700;">📂 결과 조회 이벤트 선택:</span>
+        <select id="eventHistorySelect" class="event-select">
+          <option value="">등록된 이벤트가 없습니다</option>
+        </select>
       </div>
     </section>
 
-    <!-- 실시간 통계 요약 -->
+    <!-- 2. 원격 스테이지 제어 패널 -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>🎮 스테이지 원격 제어 (현재 진행 중인 이벤트에 즉시 적용)</span>
+      </div>
+      <div class="btn-grid">
+        <button class="btn-wait stage-ctrl" data-action="wait" disabled>⏸ 전체 대기 (미로 가림)</button>
+        <button class="btn-stage stage-ctrl" data-stage="1" disabled>▶ LEVEL 1 시작</button>
+        <button class="btn-stage stage-ctrl" data-stage="2" disabled>▶ LEVEL 2 시작</button>
+        <button class="btn-stage stage-ctrl" data-stage="3" disabled>▶ LEVEL 3 시작</button>
+        <button class="btn-stage stage-ctrl" data-stage="4" disabled>▶ LEVEL 4 시작</button>
+        <button class="btn-stage stage-ctrl" data-stage="5" disabled>▶ LEVEL 5 시작</button>
+        <button class="btn-stage btn-hidden stage-ctrl" data-stage="6" disabled>🎅 HIDDEN 시작</button>
+      </div>
+    </section>
+
+    <!-- 3. 실시간 통계 요약 -->
     <section class="summary-grid">
       <div class="stat-card">
-        <div class="stat-title">총 접속 참가자</div>
+        <div class="stat-title">참가자 수</div>
         <div class="stat-num" id="statTotal">0명</div>
       </div>
       <div class="stat-card">
@@ -277,16 +367,24 @@
         <div class="stat-num" id="statPlaying" style="color:#ff758f;">0명</div>
       </div>
       <div class="stat-card">
-        <div class="stat-title">현재 스테이지 클리어</div>
+        <div class="stat-title">클리어 상태 참가자</div>
         <div class="stat-num" id="statCleared" style="color:#80ed99;">0명</div>
       </div>
     </section>
 
-    <!-- 실시간 리더보드 및 현황 테이블 -->
+    <!-- 4. 참가자 리더보드 및 선택 삭제 -->
     <section class="board-card">
+      <div class="panel-title" style="margin-bottom: 10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="viewingEventTitle">선택된 이벤트 없음</span>
+          <span id="viewingEventBadge" class="view-mode-badge badge-archive" style="display:none;">종료됨</span>
+        </div>
+        <button class="btn-delete-selected" id="deleteSelectedBtn" disabled>🗑 선택 참가자 삭제 (0명)</button>
+      </div>
       <table>
         <thead>
           <tr>
+            <th style="width:42px;"><input type="checkbox" id="selectAllChk" title="전체 선택" /></th>
             <th>순위</th>
             <th>참가자 닉네임</th>
             <th>현재 상태</th>
@@ -298,7 +396,7 @@
         </thead>
         <tbody id="playerTableBody">
           <tr>
-            <td colspan="7" class="empty-msg">아직 입장한 참가자가 없습니다. 참가자 화면(index.html)에서 입장해 주세요!</td>
+            <td colspan="8" class="empty-msg">새 이벤트를 시작하거나 조회할 이벤트를 선택해 주세요.</td>
           </tr>
         </tbody>
       </table>
@@ -310,9 +408,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <script>
-    /* =========================================================================
-       👇 [필수] Firebase 콘솔에서 복사한 본인의 설정값을 아래에 붙여넣으세요!
-       ========================================================================= */
     const firebaseConfig = {
       apiKey: "AIzaSyAExa7oo42xgaUjJB8--3BBLEY-33RTuUM",
       authDomain: "cpo-rudolph-maze.firebaseapp.com",
@@ -327,56 +422,192 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
+    const headerEventName = document.getElementById("headerEventName");
     const currentControlText = document.getElementById("currentControlText");
+    const eventNameInput = document.getElementById("eventNameInput");
+    const startEventBtn = document.getElementById("startEventBtn");
+    const endEventBtn = document.getElementById("endEventBtn");
+    const eventHistorySelect = document.getElementById("eventHistorySelect");
+
+    const stageButtons = document.querySelectorAll("button[data-stage]");
+    const waitButton = document.querySelector("button[data-action='wait']");
+    const allStageCtrlBtns = document.querySelectorAll(".stage-ctrl");
+
     const statTotal = document.getElementById("statTotal");
     const statPlaying = document.getElementById("statPlaying");
     const statCleared = document.getElementById("statCleared");
+    const viewingEventTitle = document.getElementById("viewingEventTitle");
+    const viewingEventBadge = document.getElementById("viewingEventBadge");
     const playerTableBody = document.getElementById("playerTableBody");
-    const stageButtons = document.querySelectorAll("button[data-stage]");
-    const waitButton = document.querySelector("button[data-action='wait']");
-    const resetAllBtn = document.getElementById("resetAllBtn");
+    const selectAllChk = document.getElementById("selectAllChk");
+    const deleteSelectedBtn = document.getElementById("deleteSelectedBtn");
 
-    // 스테이지 시작 버튼 이벤트
-    stageButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const stageNum = Number(btn.getAttribute("data-stage"));
-        db.ref("game/control").set({
-          status: "PLAYING",
-          stage: stageNum,
-          roundId: Date.now()
-        });
-      });
-    });
+    let activeEventId = null;
+    let activeEventName = "";
+    let viewingEventId = null;
+    let eventsCache = {};
+    let selectedPlayerIds = new Set();
 
-    // 전체 대기(미로 가림) 버튼 이벤트
-    waitButton.addEventListener("click", () => {
-      db.ref("game/control").set({
-        status: "WAITING",
-        stage: 0,
-        roundId: Date.now()
-      });
-    });
+    function formatDate(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const yy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${yy}-${mm}-${dd} ${hh}:${mi}`;
+    }
 
-    // 전체 초기화 버튼 이벤트
-    resetAllBtn.addEventListener("click", () => {
-      if (confirm("모든 참가자 목록과 기록을 초기화하고 대기 상태로 전환할까요?")) {
-        db.ref("game").set({
-          control: {
-            status: "WAITING",
-            stage: 0,
-            roundId: Date.now()
-          },
-          players: null
+    function updateDeleteButton() {
+      const count = selectedPlayerIds.size;
+      deleteSelectedBtn.textContent = `🗑 선택 참가자 삭제 (${count}명)`;
+      deleteSelectedBtn.disabled = count === 0 || !viewingEventId;
+    }
+
+    /* ================= 1. 새 이벤트 시작 / 종료 ================= */
+    startEventBtn.addEventListener("click", async () => {
+      const name = eventNameInput.value.trim();
+      if (!name) {
+        alert("시작할 이벤트명을 입력해 주세요.");
+        eventNameInput.focus();
+        return;
+      }
+
+      // 기존 진행 중인 이벤트가 있으면 자동 종료 처리 확인
+      if (activeEventId && eventsCache[activeEventId] && eventsCache[activeEventId].status === "ACTIVE") {
+        const ok = confirm(`현재 진행 중인 "${activeEventName}" 이벤트를 종료하고 새 이벤트 "${name}"을(를) 시작할까요?`);
+        if (!ok) return;
+        await db.ref(`game/events/${activeEventId}`).update({
+          status: "ENDED",
+          endedAt: firebase.database.ServerValue.TIMESTAMP
         });
       }
+
+      const newEventId = "ev_" + Date.now();
+      await db.ref(`game/events/${newEventId}`).set({
+        name: name,
+        status: "ACTIVE",
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        endedAt: null,
+        players: {}
+      });
+
+      await db.ref("game/control").set({
+        status: "WAITING",
+        stage: 0,
+        roundId: Date.now(),
+        activeEventId: newEventId,
+        activeEventName: name
+      });
+
+      eventNameInput.value = "";
+      selectedPlayerIds.clear();
+      viewingEventId = newEventId;
+      updateDeleteButton();
     });
 
-    // 현재 송출 상태 실시간 감지
+    endEventBtn.addEventListener("click", async () => {
+      if (!activeEventId) return;
+      const ok = confirm(`"${activeEventName}" 이벤트를 종료하시겠습니까?\n종료된 이벤트 결과는 드롭다운에서 언제든 다시 조회할 수 있습니다.`);
+      if (!ok) return;
+
+      await db.ref(`game/events/${activeEventId}`).update({
+        status: "ENDED",
+        endedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+
+      await db.ref("game/control").set({
+        status: "ENDED",
+        stage: 0,
+        roundId: Date.now(),
+        activeEventId: null,
+        activeEventName: activeEventName
+      });
+    });
+
+    /* ================= 2. 스테이지 원격 제어 ================= */
+    stageButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!activeEventId) return;
+        const stageNum = Number(btn.getAttribute("data-stage"));
+        db.ref("game/control").update({
+          status: "PLAYING",
+          stage: stageNum,
+          roundId: Date.now(),
+          activeEventId: activeEventId,
+          activeEventName: activeEventName
+        });
+      });
+    });
+
+    waitButton.addEventListener("click", () => {
+      if (!activeEventId) return;
+      db.ref("game/control").update({
+        status: "WAITING",
+        stage: 0,
+        roundId: Date.now(),
+        activeEventId: activeEventId,
+        activeEventName: activeEventName
+      });
+    });
+
+    /* ================= 3. 이벤트 드롭다운 변경 ================= */
+    eventHistorySelect.addEventListener("change", () => {
+      viewingEventId = eventHistorySelect.value || null;
+      selectedPlayerIds.clear();
+      selectAllChk.checked = false;
+      updateDeleteButton();
+      renderViewingEvent();
+    });
+
+    /* ================= 4. 선택 참가자 삭제 ================= */
+    selectAllChk.addEventListener("change", () => {
+      const checkboxes = playerTableBody.querySelectorAll("input.player-chk");
+      checkboxes.forEach((chk) => {
+        chk.checked = selectAllChk.checked;
+        const pid = chk.getAttribute("data-id");
+        if (chk.checked) {
+          selectedPlayerIds.add(pid);
+        } else {
+          selectedPlayerIds.delete(pid);
+        }
+      });
+      updateDeleteButton();
+    });
+
+    deleteSelectedBtn.addEventListener("click", async () => {
+      if (!viewingEventId || selectedPlayerIds.size === 0) return;
+      const ok = confirm(`선택한 참가자 ${selectedPlayerIds.size}명을 현재 이벤트 목록에서 삭제할까요?`);
+      if (!ok) return;
+
+      const updates = {};
+      selectedPlayerIds.forEach((pid) => {
+        updates[`game/events/${viewingEventId}/players/${pid}`] = null;
+      });
+      await db.ref().update(updates);
+
+      selectedPlayerIds.clear();
+      selectAllChk.checked = false;
+      updateDeleteButton();
+    });
+
+    /* ================= 5. Firebase 실시간 리스너 ================= */
     db.ref("game/control").on("value", (snapshot) => {
-      const ctrl = snapshot.val() || { status: "WAITING", stage: 0 };
+      const ctrl = snapshot.val() || { status: "ENDED", stage: 0, activeEventId: null, activeEventName: "" };
+      activeEventId = ctrl.activeEventId || null;
+      activeEventName = ctrl.activeEventName || "";
+
+      headerEventName.textContent = activeEventName || "구매 아카데미 아이스 브레이킹";
       stageButtons.forEach((b) => b.classList.remove("active-stage"));
 
-      if (ctrl.status === "PLAYING") {
+      const hasActive = Boolean(activeEventId && ctrl.status !== "ENDED");
+      endEventBtn.disabled = !hasActive;
+      allStageCtrlBtns.forEach((b) => { b.disabled = !hasActive; });
+
+      if (!hasActive) {
+        currentControlText.textContent = "진행 중인 이벤트 없음";
+      } else if (ctrl.status === "PLAYING") {
         const label = ctrl.stage === 6 ? "HIDDEN LEVEL 진행 중 🎅" : `LEVEL ${ctrl.stage} 진행 중 🔥`;
         currentControlText.textContent = label;
         const activeBtn = document.querySelector(`button[data-stage="${ctrl.stage}"]`);
@@ -386,18 +617,65 @@
       }
     });
 
-    // 참가자 실시간 현황 수신 및 리더보드 렌더링
-    db.ref("game/players").on("value", (snapshot) => {
-      const playersObj = snapshot.val();
-      if (!playersObj) {
-        statTotal.textContent = "0명";
-        statPlaying.textContent = "0명";
-        statCleared.textContent = "0명";
-        playerTableBody.innerHTML = `<tr><td colspan="7" class="empty-msg">아직 입장한 참가자가 없습니다.</td></tr>`;
+    db.ref("game/events").on("value", (snapshot) => {
+      eventsCache = snapshot.val() || {};
+      const entries = Object.entries(eventsCache).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      if (entries.length === 0) {
+        eventHistorySelect.innerHTML = `<option value="">등록된 이벤트가 없습니다</option>`;
+        viewingEventId = null;
+        renderViewingEvent();
         return;
       }
 
+      if (!viewingEventId || !eventsCache[viewingEventId]) {
+        viewingEventId = activeEventId && eventsCache[activeEventId] ? activeEventId : entries[0][0];
+      }
+
+      eventHistorySelect.innerHTML = entries
+        .map(([id, ev]) => {
+          const stText = ev.status === "ACTIVE" ? "[진행중]" : "[종료]";
+          const dateText = formatDate(ev.createdAt);
+          const selected = id === viewingEventId ? "selected" : "";
+          return `<option value="${id}" ${selected}>${stText} ${escapeHtml(ev.name || id)} (${dateText})</option>`;
+        })
+        .join("");
+
+      renderViewingEvent();
+    });
+
+    function renderViewingEvent() {
+      const ev = viewingEventId ? eventsCache[viewingEventId] : null;
+      if (!ev) {
+        viewingEventTitle.textContent = "선택된 이벤트 없음";
+        viewingEventBadge.style.display = "none";
+        statTotal.textContent = "0명";
+        statPlaying.textContent = "0명";
+        statCleared.textContent = "0명";
+        playerTableBody.innerHTML = `<tr><td colspan="8" class="empty-msg">새 이벤트를 시작하거나 조회할 이벤트를 선택해 주세요.</td></tr>`;
+        selectAllChk.checked = false;
+        updateDeleteButton();
+        return;
+      }
+
+      viewingEventTitle.textContent = ev.name || viewingEventId;
+      viewingEventBadge.style.display = "inline-block";
+      if (ev.status === "ACTIVE") {
+        viewingEventBadge.textContent = "진행 중 LIVE";
+        viewingEventBadge.className = "view-mode-badge badge-live";
+      } else {
+        viewingEventBadge.textContent = `종료됨 (${formatDate(ev.endedAt)})`;
+        viewingEventBadge.className = "view-mode-badge badge-archive";
+      }
+
+      const playersObj = ev.players || {};
       const list = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+
+      // 이미 삭제된 ID가 선택 Set에 남아있으면 제거
+      const validIds = new Set(list.map((p) => p.id));
+      selectedPlayerIds.forEach((id) => {
+        if (!validIds.has(id)) selectedPlayerIds.delete(id);
+      });
 
       const totalCount = list.length;
       const playingCount = list.filter((p) => p.status === "PLAYING" || p.status === "HIDDEN").length;
@@ -406,6 +684,13 @@
       statTotal.textContent = `${totalCount}명`;
       statPlaying.textContent = `${playingCount}명`;
       statCleared.textContent = `${clearedCount}명`;
+
+      if (list.length === 0) {
+        playerTableBody.innerHTML = `<tr><td colspan="8" class="empty-msg">이 이벤트에 참가한 기록이 없습니다.</td></tr>`;
+        selectAllChk.checked = false;
+        updateDeleteButton();
+        return;
+      }
 
       list.sort((a, b) => {
         const ca = a.clearedCount || 0;
@@ -423,6 +708,7 @@
         .map((p, idx) => {
           const rank = idx + 1;
           const rankClass = rank <= 3 && (p.clearedCount || 0) > 0 ? `rank-${rank}` : "";
+          const checked = selectedPlayerIds.has(p.id) ? "checked" : "";
 
           let statusHtml = `<span class="status-pill st-waiting">대기 중 ⏳</span>`;
           if (p.status === "PLAYING") statusHtml = `<span class="status-pill st-playing">도전 중 🔥</span>`;
@@ -462,6 +748,7 @@
 
           return `
             <tr>
+              <td><input type="checkbox" class="player-chk" data-id="${escapeHtml(p.id)}" ${checked} /></td>
               <td><span class="rank-badge ${rankClass}">${rank}</span></td>
               <td style="font-weight:700; color:#fff;">${escapeHtml(p.nickname || "익명")}</td>
               <td>${statusHtml}</td>
@@ -473,7 +760,24 @@
           `;
         })
         .join("");
-    });
+
+      const checkboxes = playerTableBody.querySelectorAll("input.player-chk");
+      checkboxes.forEach((chk) => {
+        chk.addEventListener("change", () => {
+          const pid = chk.getAttribute("data-id");
+          if (chk.checked) {
+            selectedPlayerIds.add(pid);
+          } else {
+            selectedPlayerIds.delete(pid);
+          }
+          selectAllChk.checked = checkboxes.length > 0 && selectedPlayerIds.size === checkboxes.length;
+          updateDeleteButton();
+        });
+      });
+
+      selectAllChk.checked = checkboxes.length > 0 && selectedPlayerIds.size === checkboxes.length;
+      updateDeleteButton();
+    }
 
     function escapeHtml(str) {
       return String(str)
